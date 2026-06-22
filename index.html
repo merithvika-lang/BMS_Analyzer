@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMS Design Analyzer</title>
+<style>
+/* ============================================================
+   CSS VARIABLES — MATCHING REFERENCE COLORS
+   ============================================================ */
+:root {
+  --bg-app: #f8f9fc;
+  --bg-surface: #ffffff;
+  --bg-sidebar: #ffffff;
+  --bg-input: #f1f3f7;
+  --border-light: #e6eaf0;
+  --text-primary: #0b1a33;
+  --text-secondary: #4a5b6e;
+  --text-muted: #8a9bb0;
+  --accent: #1a5cff;
+  --accent-hover: #0f4ad6;
+  --accent-light: #eef3ff;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.08);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --transition: 0.25s ease;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-app);
+  color: var(--text-primary);
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ============================================================
+   TOPBAR
+   ============================================================ */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-light);
+  height: 60px;
+  flex-shrink: 0;
+  z-index: 10;
+  position: relative;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: var(--text-primary);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-size: 14px;
+  font-family: var(--font-sans);
+}
+
+.brand-name {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.brand-name span {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.doc-count {
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--bg-input);
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-weight: 500;
+}
+
+.sidebar-toggle {
+  display: none;
+  background: none;
+  border: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+}
+
+.sidebar-toggle:hover {
+  background: var(--bg-input);
+}
+
+@media (max-width: 720px) {
+  .sidebar-toggle {
+    display: block;
+  }
+  .doc-count {
+    display: none;
+  }
+}
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+.layout {
+  display: flex;
+  height: calc(100vh - 60px);
+  overflow: hidden;
+}
+
+/* ============================================================
+   SIDEBAR
+   ============================================================ */
+.sidebar {
+  width: 320px;
+  min-width: 320px;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 16px;
+  overflow-y: auto;
+  flex-shrink: 0;
+  transition: transform var(--transition);
+}
+
+.sidebar-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.3);
+  z-index: 20;
+}
+
+@media (max-width: 720px) {
+  .sidebar {
+    position: fixed;
+    top: 60px;
+    left: 0;
+    bottom: 0;
+    width: 320px;
+    transform: translateX(-110%);
+    z-index: 30;
+    border-right: none;
+    box-shadow: var(--shadow-md);
+  }
+  .sidebar.open {
+    transform: translateX(0);
+  }
+  .sidebar-backdrop.show {
+    display: block;
+  }
+}
+
+.sidebar-section {
+  margin-bottom: 20px;
+}
+
+.sidebar-section--grow {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+
+/* Upload Zone */
+.upload-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+  border: 2px dashed var(--border-light);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition);
+  text-align: center;
+}
+
+.upload-zone:hover {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+
+.upload-zone.drag-over {
+  border-color: var(--accent);
+  background: var(--accent-light);
+}
+
+.upload-icon {
+  font-size: 28px;
+  font-weight: 300;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.upload-text {
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--text-primary);
+  margin-top: 4px;
+}
+
+.upload-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Document List */
+.doc-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.doc-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  margin-bottom: 6px;
+  font-size: 13px;
+  cursor: default;
+}
+
+.doc-list li .doc-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.doc-list li .doc-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.doc-list li .doc-size {
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.doc-list li .doc-remove {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 4px;
+}
+
+.doc-list li .doc-remove:hover {
+  color: #dc3545;
+}
+
+.empty-docs {
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+  padding: 32px 8px;
+}
+
+/* ============================================================
+   CHAT PANEL
+   ============================================================ */
+.chat-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-app);
+  min-width: 0;
+}
+
+.chat-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Empty State */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--text-muted);
+  padding: 40px 20px;
+}
+
+.empty-glyph {
+  font-size: 48px;
+  font-weight: 300;
+  color: var(--border-light);
+  margin-bottom: 16px;
+}
+
+.empty-state h2 {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.empty-state p {
+  font-size: 14px;
+  max-width: 420px;
+  line-height: 1.6;
+}
+
+/* Messages */
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-light);
+  animation: fadeIn 0.3s ease;
+}
+
+.message.user {
+  background: var(--accent-light);
+  border-color: var(--accent);
+  align-self: flex-end;
+  max-width: 75%;
+}
+
+.message.assistant {
+  align-self: flex-start;
+  max-width: 85%;
+}
+
+.message .msg-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.message.user .msg-label {
+  color: var(--accent);
+}
+
+.message .msg-content {
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.message .msg-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.message .msg-sources {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.message .source-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  background: var(--bg-input);
+  color: var(--text-secondary);
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  font-family: inherit;
+}
+
+.message .source-badge:hover {
+  background: var(--accent-light);
+  color: var(--accent);
+}
+
+.message .msg-timestamp {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================================
+   COMPOSER
+   ============================================================ */
+.composer {
+  display: flex;
+  gap: 12px;
+  padding: 16px 32px 24px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+
+.composer input {
+  flex: 1;
+  padding: 12px 18px;
+  border: 2px solid var(--border-light);
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-family: var(--font-sans);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+
+.composer input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(26, 92, 255, 0.15);
+}
+
+.composer input::placeholder {
+  color: var(--text-muted);
+}
+
+.composer input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.composer button {
+  padding: 12px 28px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background var(--transition);
+  font-family: var(--font-sans);
+  white-space: nowrap;
+}
+
+.composer button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.composer button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   ANALYSIS RESULTS
+   ============================================================ */
+.analysis-card {
+  background: var(--bg-surface);
+  border-radius: var(--radius);
+  border: 1px solid var(--border-light);
+  overflow: hidden;
+  margin-top: 16px;
+}
+
+.analysis-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  background: var(--bg-input);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.analysis-header strong {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.analysis-status {
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.analysis-status.pass {
+  background: #c8e6c9;
+  color: #2e7d32;
+}
+
+.analysis-status.fail {
+  background: #ffcdd2;
+  color: #c62828;
+}
+
+.analysis-status.info {
+  background: #bbdefb;
+  color: #0d47a1;
+}
+
+.analysis-body {
+  padding: 16px 18px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: pre-wrap;
+  max-height: 400px;
+  overflow-y: auto;
+  line-height: 1.6;
+  background: var(--bg-app);
+}
+
+.analysis-footer {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.analysis-footer .btn-pdf {
+  padding: 6px 18px;
+  cursor: pointer;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  transition: background var(--transition);
+}
+
+.analysis-footer .btn-pdf:hover {
+  background: var(--accent-hover);
+}
+
+/* ============================================================
+   EVIDENCE OVERLAY
+   ============================================================ */
+.evidence-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.evidence-overlay.open {
+  display: flex;
+}
+
+.evidence-card {
+  background: var(--bg-surface);
+  border-radius: var(--radius);
+  max-width: 600px;
+  width: 100%;
+  padding: 28px 32px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  position: relative;
+  animation: fadeIn 0.2s ease;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.evidence-close {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: var(--text-muted);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.evidence-close:hover {
+  color: var(--text-primary);
+}
+
+.evidence-tag {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.evidence-source {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.evidence-snippet {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  background: var(--bg-input);
+  padding: 16px 20px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ============================================================
+   SCROLLBAR
+   ============================================================ */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-light);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 600px) {
+  .topbar {
+    padding: 10px 16px;
+  }
+  .chat-scroll {
+    padding: 16px;
+  }
+  .composer {
+    padding: 12px 16px 20px;
+    flex-direction: column;
+  }
+  .composer button {
+    width: 100%;
+  }
+  .message.user {
+    max-width: 95%;
+  }
+  .message.assistant {
+    max-width: 95%;
+  }
+  .evidence-card {
+    padding: 20px;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">B</span>
+      <span class="brand-name">BMS<span>Analyzer</span></span>
+    </div>
+    <span class="doc-count" id="docCount">0 files loaded</span>
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sources panel" aria-expanded="false">
+      Files
+    </button>
+  </header>
+
+  <!-- LAYOUT -->
+  <div class="layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-section">
+        <h2 class="eyebrow">Files</h2>
+        <label class="upload-zone" id="uploadZone" for="fileInput">
+          <input type="file" id="fileInput" accept=".sch,.kicad_sch,.kicad_pcb,.slx" multiple hidden>
+          <span class="upload-icon" aria-hidden="true">+</span>
+          <span class="upload-text">Upload file</span>
+          <span class="upload-hint">or drag & drop</span>
+        </label>
+      </div>
+
+      <div class="sidebar-section sidebar-section--grow">
+        <ul class="doc-list" id="docList"></ul>
+        <p class="empty-docs" id="emptyDocs">No files uploaded. Upload a schematic to begin.</p>
+      </div>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- MAIN CHAT -->
+    <main class="chat-panel">
+      <div class="chat-scroll" id="chatScroll">
+
+        <div class="empty-state" id="emptyState">
+          <span class="empty-glyph" aria-hidden="true">⚡</span>
+          <h2>Upload a schematic to begin</h2>
+          <p>Upload a KiCad or Simulink file, then ask questions about your design.<br>Every answer is traced back to the exact component it came from.</p>
+        </div>
+
+        <div class="messages" id="messages"></div>
+
+        <!-- Analysis Results -->
+        <div id="analysisResults" style="display:none;">
+          <div class="analysis-card">
+            <div class="analysis-header">
+              <strong>📊 Analysis Results</strong>
+              <span class="analysis-status" id="analysisStatus">PASS</span>
+            </div>
+            <div class="analysis-body" id="analysisBody"></div>
+            <div class="analysis-footer">
+              <button class="btn-pdf" id="downloadPdfBtn">📥 Download PDF Report</button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- COMPOSER -->
+      <form class="composer" id="composerForm">
+        <input
+          type="text"
+          id="questionInput"
+          placeholder="Upload a file to start asking questions…"
+          autocomplete="off"
+          disabled
+        >
+        <button type="submit" id="sendBtn" disabled>Ask</button>
+      </form>
+    </main>
+
+  </div>
+</div>
+
+<!-- EVIDENCE OVERLAY -->
+<div class="evidence-overlay" id="evidenceOverlay">
+  <div class="evidence-card" id="evidenceCard" role="dialog" aria-modal="true" aria-label="Source evidence">
+    <button class="evidence-close" id="evidenceClose" aria-label="Close evidence card">&times;</button>
+    <div class="evidence-tag" id="evidenceTag"></div>
+    <div class="evidence-source" id="evidenceSource"></div>
+    <p class="evidence-snippet" id="evidenceSnippet"></p>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DOM ELEMENTS
+// ============================================================
+const sidebar = document.getElementById('sidebar');
+const sidebarToggle = document.getElementById('sidebarToggle');
+const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+const docList = document.getElementById('docList');
+const emptyDocs = document.getElementById('emptyDocs');
+const docCount = document.getElementById('docCount');
+const messages = document.getElementById('messages');
+const emptyState = document.getElementById('emptyState');
+const questionInput = document.getElementById('questionInput');
+const sendBtn = document.getElementById('sendBtn');
+const composerForm = document.getElementById('composerForm');
+const analysisResults = document.getElementById('analysisResults');
+const analysisBody = document.getElementById('analysisBody');
+const analysisStatus = document.getElementById('analysisStatus');
+const downloadPdfBtn = document.getElementById('downloadPdfBtn');
+const evidenceOverlay = document.getElementById('evidenceOverlay');
+const evidenceClose = document.getElementById('evidenceClose');
+const evidenceTag = document.getElementById('evidenceTag');
+const evidenceSource = document.getElementById('evidenceSource');
+const evidenceSnippet = document.getElementById('evidenceSnippet');
+
+// ============================================================
+// STATE
+// ============================================================
+let selectedFiles = [];
+let qaSessionId = 'default';
+let reportData = null;
+
+// ============================================================
+// SIDEBAR TOGGLE (Mobile)
+// ============================================================
+sidebarToggle.addEventListener('click', () => {
+  const isOpen = sidebar.classList.toggle('open');
+  sidebarToggle.setAttribute('aria-expanded', isOpen);
+  sidebarBackdrop.classList.toggle('show', isOpen);
+});
+
+sidebarBackdrop.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  sidebarToggle.setAttribute('aria-expanded', 'false');
+  sidebarBackdrop.classList.remove('show');
+});
+
+// ============================================================
+// FILE UPLOAD
+// ============================================================
+uploadZone.addEventListener('click', () => fileInput.click());
+
+uploadZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadZone.classList.add('drag-over');
+});
+
+uploadZone.addEventListener('dragleave', () => {
+  uploadZone.classList.remove('drag-over');
+});
+
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('drag-over');
+  handleFiles(e.dataTransfer.files);
+});
+
+fileInput.addEventListener('change', (e) => {
+  handleFiles(e.target.files);
+  fileInput.value = '';
+});
+
+function handleFiles(files) {
+  if (!files || files.length === 0) return;
+
+  const isFolder = files.length > 1 && files[0].webkitRelativePath;
+
+  selectedFiles = [];
+  docList.innerHTML = '';
+
+  if (isFolder) {
+    const folderName = files[0].webkitRelativePath.split('/')[0] || 'Folder';
+    selectedFiles = Array.from(files);
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <span class="doc-icon">📁</span>
+      <span class="doc-name">${folderName}</span>
+      <span class="doc-size">${files.length} files</span>
+      <button class="doc-remove" data-path="${folderName}">✕</button>
+    `;
+    docList.appendChild(li);
+  } else {
+    const file = files[0];
+    if (!file) return;
+    selectedFiles = [file];
+    const ext = file.name.split('.').pop().toLowerCase();
+    const icon = ['.sch', '.kicad_sch', '.kicad_pcb'].includes('.' + ext) ? '📄' : '.slx' === '.' + ext ? '📊' : '📎';
+    const li = document.createElement('li');
+    li.innerHTML = `
+      <span class="doc-icon">${icon}</span>
+      <span class="doc-name">${file.name}</span>
+      <span class="doc-size">${(file.size / 1024).toFixed(1)} KB</span>
+      <button class="doc-remove" data-path="${file.name}">✕</button>
+    `;
+    docList.appendChild(li);
+  }
+
+  emptyDocs.style.display = 'none';
+  docCount.textContent = `${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''} loaded`;
+  questionInput.disabled = false;
+  questionInput.placeholder = 'Ask a question about your design…';
+  sendBtn.disabled = false;
+  uploadZone.style.display = 'none';
+
+  analyzeFiles();
+}
+
+docList.addEventListener('click', (e) => {
+  if (e.target.classList.contains('doc-remove')) {
+    const path = e.target.dataset.path;
+    selectedFiles = selectedFiles.filter(f => 
+      (f.webkitRelativePath && f.webkitRelativePath !== path) || 
+      (f.name !== path)
+    );
+    e.target.closest('li').remove();
+    if (selectedFiles.length === 0) {
+      emptyDocs.style.display = 'block';
+      docCount.textContent = '0 files loaded';
+      questionInput.disabled = true;
+      questionInput.placeholder = 'Upload a file to start asking questions…';
+      sendBtn.disabled = true;
+      uploadZone.style.display = 'flex';
+    } else {
+      docCount.textContent = `${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''} loaded`;
+    }
+  }
+});
+
+// ============================================================
+// ANALYZE
+// ============================================================
+async function analyzeFiles() {
+  if (selectedFiles.length === 0) return;
+
+  const formData = new FormData();
+
+  if (selectedFiles.length > 1 || (selectedFiles[0] && selectedFiles[0].webkitRelativePath)) {
+    for (const file of selectedFiles) {
+      formData.append('files[]', file, file.webkitRelativePath || file.name);
+    }
+  } else {
+    formData.append('file', selectedFiles[0]);
+  }
+
+  try {
+    const response = await fetch('/analyze', { method: 'POST', body: formData });
+    const data = await response.json();
+
+    if (data.error) {
+      addMessage('assistant', `❌ Error: ${data.error}`);
+      return;
+    }
+
+    reportData = data;
+
+    analysisResults.style.display = 'block';
+    analysisBody.textContent = data.formatted_report || JSON.stringify(data, null, 2);
+    
+    const status = data.summary?.status || 'UNKNOWN';
+    analysisStatus.textContent = status;
+    analysisStatus.className = `analysis-status ${status === 'PASS' ? 'pass' : status === 'INFO' ? 'info' : 'fail'}`;
+
+    addMessage('assistant', '✅ Analysis complete! You can now ask questions about your design.');
+
+  } catch (error) {
+    addMessage('assistant', `❌ Network error: ${error.message}`);
+  }
+}
+
+// ============================================================
+// MESSAGES
+// ============================================================
+function addMessage(role, content, sources = []) {
+  emptyState.style.display = 'none';
+
+  const div = document.createElement('div');
+  div.className = `message ${role}`;
+
+  const label = role === 'user' ? 'You' : 'Assistant';
+
+  let sourcesHtml = '';
+  if (sources && sources.length > 0) {
+    sourcesHtml = `
+      <div class="msg-sources">
+        ${sources.map(s => `<button class="source-badge" data-source="${s}">📚 ${s}</button>`).join('')}
+      </div>
+    `;
+  }
+
+  div.innerHTML = `
+    <div class="msg-label">${label}</div>
+    <div class="msg-content">${content}</div>
+    <div class="msg-meta">
+      ${sourcesHtml}
+      <span class="msg-timestamp">${new Date().toLocaleTimeString()}</span>
+    </div>
+  `;
+
+  messages.appendChild(div);
+  messages.scrollTop = messages.scrollHeight;
+
+  div.querySelectorAll('.source-badge').forEach(badge => {
+    badge.addEventListener('click', () => {
+      showEvidence(badge.dataset.source, content);
+    });
+  });
+}
+
+// ============================================================
+// QUESTION
+// ============================================================
+composerForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const question = questionInput.value.trim();
+  if (!question) return;
+
+  addMessage('user', question);
+  questionInput.value = '';
+  questionInput.disabled = true;
+  sendBtn.disabled = true;
+
+  try {
+    const response = await fetch('/qa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question: question,
+        session_id: qaSessionId,
+        mode: 'analysis'
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.error) {
+      addMessage('assistant', `❌ Error: ${data.error}`);
+    } else {
+      addMessage('assistant', data.answer, data.sources || []);
+    }
+
+  } catch (error) {
+    addMessage('assistant', `❌ Network error: ${error.message}`);
+  }
+
+  questionInput.disabled = false;
+  sendBtn.disabled = false;
+  questionInput.focus();
+});
+
+// ============================================================
+// EVIDENCE OVERLAY
+// ============================================================
+function showEvidence(source, content) {
+  evidenceTag.textContent = 'Source';
+  evidenceSource.textContent = source;
+  evidenceSnippet.textContent = content.substring(0, 500) + (content.length > 500 ? '...' : '');
+  evidenceOverlay.classList.add('open');
+}
+
+evidenceClose.addEventListener('click', () => {
+  evidenceOverlay.classList.remove('open');
+});
+
+evidenceOverlay.addEventListener('click', (e) => {
+  if (e.target === evidenceOverlay) {
+    evidenceOverlay.classList.remove('open');
+  }
+});
+
+// ============================================================
+// PDF DOWNLOAD
+// ============================================================
+downloadPdfBtn.addEventListener('click', async () => {
+  if (!reportData) {
+    alert('No report data available. Please analyze a file first.');
+    return;
+  }
+
+  try {
+    const response = await fetch('/download_pdf', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(reportData)
+    });
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'bms_report.pdf';
+    a.click();
+    URL.revokeObjectURL(url);
+  } catch (error) {
+    alert(`Download failed: ${error.message}`);
+  }
+});
+
+// ============================================================
+// KEYBOARD SHORTCUTS
+// ============================================================
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    evidenceOverlay.classList.remove('open');
+  }
+});
+
+console.log('BMS Design Analyzer loaded.');
+console.log('Supported formats: .sch, .kicad_sch, .slx, .kicad_pcb, and folders');
+</script>
+
+</body>
+</html>

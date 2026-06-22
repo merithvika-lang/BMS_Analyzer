@@ -1,0 +1,5 @@
+flask
+fpdf
+kiutils
+google-genai
+python-dotenv
